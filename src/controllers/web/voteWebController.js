@@ -1,25 +1,20 @@
 import User from '../../models/User.js';
-// Importá también tu modelo de Partidos (asumo que se llama Match o Partido)
-import Match from '../../models/Match.js'; 
 import voteService from '../../services/voteService.js';
 
-// 💡 NUEVO: Renderiza la pantalla con las cartas estilo FIFA
+// Renderiza la pantalla con las cartas estilo FIFA
 export const mostrarPantallaVotacion = async (req, res) => {
   try {
     const { idPartido } = req.params;
     const usuarioLogueadoId = req.user._id;
 
-    // 1. Buscamos el partido para asegurarnos de que exista y esté finalizado
-    const partido = await Match.findById(idPartido).populate('jugadores'); 
-    if (!partido) {
-      return res.status(404).render('web/error', { error: 'Partido no encontrado.' });
-    }
+    // 1. Verificamos que el partido exista, haya terminado, que el usuario lo haya jugado
+    //    y que todavía no haya votado (si no, lo mandamos al inicio con el motivo)
+    const partido = await voteService.validarPuedeVotar(idPartido, usuarioLogueadoId);
 
-    // 2. Filtramos la lista de jugadores para EXCLUIR al usuario que está votando
-    // (Así no se puede auto-votar en la pantalla)
-    const compañeros = partido.jugadores.filter(
-      (jugador) => jugador._id.toString() !== usuarioLogueadoId.toString()
-    );
+    // 2. Traemos a los demás titulares (sin el que vota, así no se puede auto-votar)
+    const compañeros = await User.find({
+      _id: { $in: partido.jugadores, $ne: usuarioLogueadoId }
+    }).select('nombre apellido posicion rango').lean();
 
     // 3. Renderizamos la vista pasándole los datos limpios
     res.render('web/votar', {
@@ -30,7 +25,7 @@ export const mostrarPantallaVotacion = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).render('web/error', { error: error.message });
+    res.redirect('/?error=' + encodeURIComponent(error.message));
   }
 };
 
@@ -41,7 +36,12 @@ export const guardarValoraciones = async (req, res) => {
     const votanteId = req.user._id;
 
     // Deserializamos el string JSON que manda el JS del cliente
-    const votosParseados = votos ? JSON.parse(votos) : [];
+    let votosParseados;
+    try {
+      votosParseados = votos ? JSON.parse(votos) : [];
+    } catch {
+      throw new Error('No pudimos leer tus valoraciones. Probá de nuevo.');
+    }
 
     const resultado = await voteService.procesarVotacion({
       partidoId,
@@ -53,6 +53,7 @@ export const guardarValoraciones = async (req, res) => {
     res.redirect('/?success=' + encodeURIComponent(resultado.msg));
 
   } catch (error) {
-    res.redirect(`/web/votos/${req.body.partidoId}/votar?error=` + encodeURIComponent(error.message));
+    const partidoId = encodeURIComponent(req.body.partidoId || '');
+    res.redirect(`/web/votos/${partidoId}/votar?error=` + encodeURIComponent(error.message));
   }
 };

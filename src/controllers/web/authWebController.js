@@ -1,6 +1,7 @@
 import authService from "../../services/authService.js";
 import User from '../../models/User.js'
-import tokenService from '../../services/tokenService.js';
+import tokenService, { DURACION_SESION_MS } from '../../services/tokenService.js';
+import { rutaSegura } from '../../utils/redireccion.js';
 
 // Mostrar el formulario de registro (GET)
 export const mostrarRegistro = (req, res) => {
@@ -44,7 +45,7 @@ export const procesarRegistro = async (req, res) => {
 export const mostrarLogin = (req, res) => {
   res.render('web/login', { 
     error: req.query.error,
-    redirect: req.query.redirect // 👈 Le pasamos la ruta original a Handlebars
+    redirect: rutaSegura(req.query.redirect, '') // 👈 Solo rutas internas de la app
   });
 };
 
@@ -72,19 +73,21 @@ export const procesarLogin = async (req, res) => {
     res.cookie('jwt', token, {
       httpOnly: true, // El navegador no permite que JS malicioso lea esta cookie
       secure: process.env.NODE_ENV === 'production', // Solo viaja por HTTPS en producción
-      maxAge: 15 * 60 * 1000 // Expira en 15 minutos (igual que el token)
+      sameSite: 'lax', // No se manda en POSTs desde otros sitios
+      maxAge: DURACION_SESION_MS // Igual que el token
     });
 
-    // 5. Redireccionar al destino original o al Home por defecto
-    // 💡 CAMBIAMOS req.query por req.body
-    const rutaRedireccion = req.body.redirect || '/'; 
+    // 5. Redireccionar al destino original o al Home por defecto.
+    // 🛡️ Solo aceptamos rutas internas: si no, un link armado podría mandar al usuario a otro sitio.
+    const rutaRedireccion = rutaSegura(req.body.redirect);
     
     return res.redirect(rutaRedireccion);
 
   } catch (error) {
       // Tu catch actual está perfecto porque ya lee desde req.body!
-      const origen = req.body.redirect ? `&redirect=${encodeURIComponent(req.body.redirect)}` : '';
-      res.redirect(`/web/login?error=Credenciales inválidas${origen}`);
+      const destino = rutaSegura(req.body.redirect, '');
+      const origen = destino ? `&redirect=${encodeURIComponent(destino)}` : '';
+      res.redirect(`/web/login?error=${encodeURIComponent('Credenciales inválidas.')}${origen}`);
   }
 };
 

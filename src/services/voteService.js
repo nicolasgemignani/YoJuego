@@ -1,76 +1,119 @@
 import Vote from '../models/Vote.js';
 import User from '../models/User.js';
+import Match from '../models/Match.js';
+import { yaTermino } from '../utils/horarioPartido.js';
+
+const MEDALLAS_VALIDAS = ['jugadorPartido', 'actitudEsfuerzo', 'buenCompanero'];
+
+const esTitularDe = (partido, usuarioId) =>
+  partido.jugadores.some(id => id.toString() === usuarioId.toString());
 
 class VoteService {
-  async procesarVotacion({ partidoId, votanteId, votos, salto }) {
-    
-    // 🛡️ CANDADO BACKEND 1: Evitar doble votación (Anticheat definitivo)
-    // Buscamos si este votante ya generó algún voto para este partido en la base de datos
+  // Verifica que el usuario pueda votar este partido y devuelve el partido.
+  // La usan tanto la pantalla de votación como el guardado, para que no se pueda saltear con un POST directo.
+  async validarPuedeVotar(partidoId, votanteId) {
+    const partido = await Match.findById(partidoId).select('fecha hora jugadores estado').lean();
+    if (!partido || partido.estado === 'cancelado') {
+      throw new Error('Partido no encontrado.');
+    }
+    if (!yaTermino(partido)) {
+      throw new Error('El partido todavía no terminó, la valoración se habilita al finalizar.');
+    }
+    if (!esTitularDe(partido, votanteId)) {
+      throw new Error('Solo los jugadores que jugaron el partido pueden valorarlo.');
+    }
+
+    // 🛡️ CANDADO BACKEND 1: Evitar doble votación
     const yaVotoEnEstePartido = await Vote.exists({ partidoId, votanteId });
     if (yaVotoEnEstePartido) {
       throw new Error('Ya registraste tus valoraciones para este partido. No podés votar dos veces.');
     }
 
-    // CASO A: El usuario decidió saltar la votación y no colaborar
+    return partido;
+  }
+
+  async procesarVotacion({ partidoId, votanteId, votos, salto }) {
+    const partido = await this.validarPuedeVotar(partidoId, votanteId);
+
+    // CASO A: El usuario decidió saltar la votación
     if (salto) {
+      // Primero el testigo: si llega un doble envío, el índice único hace fallar el segundo
+      // y la penalización se aplica una sola vez.
+      await this.#guardarVotos([{ partidoId, votanteId, tipoMedalla: 'salto' }]);
+
       const usuario = await User.findById(votanteId);
-      if (!usuario) throw new Error('Usuario votante no encontrado.');
-      
-      usuario.penalizarPorNoVotar(); // Llama a tu método: honor -= 2 (secreto)
-      await usuario.save();
+      if (usuario) {
+        usuario.penalizarPorNoVotar(); // honor -= 2 (secreto)
+        await usuario.save();
+      }
 
-      // 💡 Guardamos el testigo limpio. Al ser tipoMedalla: 'salto', receptorId ya no es requerido
-      await Vote.create({
-        partidoId,
-        votanteId,
-        tipoMedalla: 'salto'
-      });
-
-      return { msg: 'Votación procesada correctamente.' }; 
+      return { msg: 'Votación procesada correctamente.' };
     }
 
-    // CASO B: El usuario envió sus valoraciones (Máximo 2 votos)
-    if (!votos || votos.length === 0) {
+    // CASO B: El usuario envió sus valoraciones (Máximo 2 votos).
+    // ✅ Validamos TODO antes de guardar nada, así no quedan votos a medias.
+    if (!Array.isArray(votos) || votos.length === 0) {
       throw new Error('Deberías seleccionar al menos una medalla o saltar la votación.');
     }
     if (votos.length > 2) {
       throw new Error('No podés otorgar más de 2 medallas por partido.');
     }
 
-    // 🛡️ CANDADO BACKEND 2: Evitar que asigne la misma medalla a dos personas en el mismo envío
-    // Filtramos los tipos de medalla enviados para ver si hay duplicados
-    const medallasEnviadas = votos.map(v => v.tipoMedalla);
-    const medallasUnicas = new Set(medallasEnviadas);
-    if (medallasEnviadas.length !== medallasUnicas.size) {
-      throw new Error('No podés repetir el mismo honor. Cada medalla debe ser para un jugador distinto.');
-    }
-
-    // Procesamos los votos ya validados
-    for (const v of votos) {
-      const { receptorId, tipoMedalla } = v;
-
-      // 1. Anticheat básico: No vale auto-votarse
-      if (votanteId.toString() === receptorId.toString()) {
+    for (const { receptorId, tipoMedalla } of votos) {
+      if (!MEDALLAS_VALIDAS.includes(tipoMedalla)) {
+        throw new Error('Medalla inválida.');
+      }
+      if (!receptorId) {
+        throw new Error('Falta el jugador que recibe la medalla.');
+      }
+      if (receptorId.toString() === votanteId.toString()) {
         throw new Error('No seas fantasma, no podés votarte a vos mismo.');
       }
+      if (!esTitularDe(partido, receptorId)) {
+        throw new Error('Solo podés valorar a jugadores que estuvieron en el partido.');
+      }
+    }
 
-      // 2. Guardar el voto físico en la base de datos para la auditoría
-      await Vote.create({
-        partidoId,
-        votanteId,
-        receptorId,
-        tipoMedalla
-      });
+    // 🛡️ CANDADO BACKEND 2: Cada medalla y cada jugador una sola vez por envío
+    const medallas = votos.map(v => v.tipoMedalla);
+    if (new Set(medallas).size !== medallas.length) {
+      throw new Error('No podés repetir el mismo honor. Cada medalla debe ser para un jugador distinto.');
+    }
+    const receptores = votos.map(v => v.receptorId.toString());
+    if (new Set(receptores).size !== receptores.length) {
+      throw new Error('Cada jugador puede recibir una sola medalla tuya por partido.');
+    }
 
-      // 3. Buscar al jugador que recibió la medalla y actualizar su perfil
+    // Guardamos todos los votos juntos. Si falla, no se reparte ninguna medalla.
+    await this.#guardarVotos(votos.map(({ receptorId, tipoMedalla }) => ({
+      partidoId,
+      votanteId,
+      receptorId,
+      tipoMedalla
+    })));
+
+    // Recién ahora actualizamos los perfiles de los que recibieron medalla
+    for (const { receptorId, tipoMedalla } of votos) {
       const jugadorReceptor = await User.findById(receptorId);
       if (jugadorReceptor) {
-        jugadorReceptor.recibirMedalla(tipoMedalla); // Suma puntos de rango o honor + recalcula nivel
+        jugadorReceptor.recibirMedalla(tipoMedalla); // Suma puntos de rango o honor + recalcula rango
         await jugadorReceptor.save();
       }
     }
 
     return { msg: 'Valoracion procesada con éxito. ¡Gracias por sumar a la comunidad!' };
+  }
+
+  async #guardarVotos(documentos) {
+    try {
+      await Vote.insertMany(documentos, { ordered: true });
+    } catch (error) {
+      // Doble envío del formulario: el índice único de Vote frena el segundo
+      if (error.code === 11000) {
+        throw new Error('Ya registraste tus valoraciones para este partido. No podés votar dos veces.');
+      }
+      throw error;
+    }
   }
 }
 

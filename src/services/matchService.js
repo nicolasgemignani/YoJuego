@@ -1,5 +1,32 @@
 import Match from '../models/Match.js';
 import Vote from '../models/Vote.js'; // Importamos el modelo de votos para la función de obtenerPartidosConEstadoVoto
+import { yaEmpezo, yaTermino } from '../utils/horarioPartido.js';
+
+const MAX_REINTENTOS = 3;
+
+// Ejecuta una modificación de partido (leer -> modificar -> guardar) reintentando si otra
+// request lo modificó en el medio (VersionError por optimisticConcurrency en el modelo).
+const modificarPartidoConReintento = async (partidoId, modificar) => {
+  for (let intento = 1; ; intento++) {
+    const partido = await Match.findById(partidoId);
+    if (!partido) {
+      throw new Error('El partido no existe.');
+    }
+
+    const resultado = modificar(partido);
+
+    try {
+      await partido.save();
+      return { partido, ...resultado };
+    } catch (error) {
+      if (error.name === 'VersionError' && intento < MAX_REINTENTOS) continue;
+      if (error.name === 'VersionError') {
+        throw new Error('Mucha gente se está anotando a la vez. Probá de nuevo en unos segundos.');
+      }
+      throw error;
+    }
+  }
+};
 
 class MatchService {
   
@@ -31,40 +58,30 @@ class MatchService {
 
   // US06 & US15: Lógica de inscripción del jugador (Titular o Suplente automático)
   async inscribirJugador(partidoId, jugadorId) {
-    const partido = await Match.findById(partidoId);
-    
-    if (!partido) {
-      throw new Error('El partido no existe.');
-    }
+    return modificarPartidoConReintento(partidoId, (partido) => {
+      if (partido.estado === 'cancelado') {
+        throw new Error('No podés anotarte a un partido cancelado.');
+      }
+      if (yaEmpezo(partido)) {
+        throw new Error('El partido ya empezó, no te podés anotar.');
+      }
 
-    if (partido.estado === 'cancelado') {
-      throw new Error('No podés anotarte a un partido cancelado.');
-    }
-
-    // ⚡ Delegamos la lógica FIFO, validaciones e inserción al método del modelo
-    const resultado = partido.anotarJugador(jugadorId);
-
-    await partido.save();
-    
-    // Retornamos el resultado por si el controlador quiere mandar un mensaje personalizado
-    // Ej: "Te anotaste como titular" o "Entraste a la cola de espera como suplente"
-    return { partido, ...resultado };
+      // ⚡ Delegamos la lógica FIFO, validaciones e inserción al método del modelo
+      // Retorna { tipo: 'titular' | 'suplente' } para que el controlador arme el mensaje
+      return partido.anotarJugador(jugadorId);
+    });
   }
 
   // US06 & US07: Darse de baja (Con traspaso automático FIFO de suplente a titular)
   async darDeBajaJugador(partidoId, jugadorId) {
-    const partido = await Match.findById(partidoId);
-    
-    if (!partido) {
-      throw new Error('El partido no existe.');
-    }
+    return modificarPartidoConReintento(partidoId, (partido) => {
+      if (yaEmpezo(partido)) {
+        throw new Error('El partido ya empezó, no te podés bajar.');
+      }
 
-    // ⚡ Toda la complejidad de sacar al jugador y ascender al suplente ocurre acá adentro
-    const resultado = partido.darDeBajaJugador(jugadorId);
-
-    await partido.save();
-    
-    return { partido, ...resultado };
+      // ⚡ Toda la complejidad de sacar al jugador y ascender al suplente ocurre acá adentro
+      return partido.darDeBajaJugador(jugadorId);
+    });
   }
 
   // Auxiliar para traer un solo partido detallado con sus jugadores y suplentes populados
@@ -108,42 +125,37 @@ class MatchService {
     });
   }
 
-  // Busca si el usuario debe la votación de algún partido en el que haya jugado
+  // Busca si el usuario debe la votación de algún partido que jugó como titular
   async obtenerPartidoPendienteDeVoto(usuarioLogueadoId) {
     if (!usuarioLogueadoId) return null;
 
-    // 1. Buscamos todos los partidos de la base de datos
-    const partidos = await Match.find().populate('jugadores').lean();
     const ahora = new Date();
 
-    // 2. Filtramos los partidos que ya terminaron (hace más de 90 min) y donde el usuario fue TITULAR
-    const partidosJugadosYTerminados = partidos.filter(partido => {
-      const fechaString = new Date(partido.fecha).toISOString().split('T')[0];
-      const momentoPartido = new Date(`${fechaString}T${partido.hora}:00`);
-      const momentoFinalizacion = new Date(momentoPartido.getTime() + 90 * 60 * 1000);
-      const yaTermino = ahora > momentoFinalizacion;
+    // 1. Solo traemos los partidos donde el usuario fue TITULAR, filtrando en Mongo
+    //    (antes se traían todos los partidos con sus jugadores en cada request)
+    const partidosDelUsuario = await Match.find({
+      jugadores: usuarioLogueadoId,
+      estado: { $ne: 'cancelado' },
+      // Margen de 1 día: "fecha" puede tener cualquier hora guardada, el horario real está en "hora"
+      fecha: { $lte: new Date(ahora.getTime() + 24 * 60 * 60 * 1000) }
+    })
+      .select('fecha hora')
+      .sort({ fecha: 1 })
+      .lean();
 
-      const esTitular = partido.jugadores?.some(j => j?._id?.toString() === usuarioLogueadoId.toString()) || false;
+    // 2. Nos quedamos con los que ya terminaron (inicio + 90 min)
+    const terminados = partidosDelUsuario.filter(p => yaTermino(p, ahora));
+    if (terminados.length === 0) return null;
 
-      return yaTermino && esTitular;
+    // 3. Una sola consulta para saber en cuáles ya votó (o saltó)
+    const votados = await Vote.distinct('partidoId', {
+      votanteId: usuarioLogueadoId,
+      partidoId: { $in: terminados.map(p => p._id) }
     });
+    const votadosSet = new Set(votados.map(id => id.toString()));
 
-    if (partidosJugadosYTerminados.length === 0) return null;
-
-    // 3. De esos partidos que jugó, nos fijamos en la colección de Votos si ya dejó su huella
-    for (const partido of partidosJugadosYTerminados) {
-      const yaVoto = await Vote.exists({ 
-        partidoId: partido._id, 
-        votanteId: usuarioLogueadoId 
-      });
-
-      // 🔥 Si NO votó, encontramos al culpable. Retornamos este partido inmediatamente para obligarlo a votar.
-      if (!yaVoto) {
-        return partido; 
-      }
-    }
-
-    return null; // Está al día con todos los partidos
+    // 🔥 El primero que no votó es el que le pedimos que vote
+    return terminados.find(p => !votadosSet.has(p._id.toString())) || null;
   }
 }
 

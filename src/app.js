@@ -19,7 +19,7 @@ const app = express();
 // Middlewares de lectura de datos
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
-app.use(cookieParser(variables.COOKIEPARSER));
+app.use(cookieParser());
 
 // Inicializar Passport 
 app.use(passport.initialize());
@@ -57,6 +57,23 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Rutas de la aplicacion
 app.use(indexRouter)
+
+// 404: ninguna ruta respondió
+app.use((req, res) => {
+  res.status(404).render('web/error', {
+    titulo: 'Página no encontrada',
+    error: 'La página que buscás no existe o se movió.'
+  });
+});
+
+// Manejo central de errores no capturados (Express 5 también captura los de funciones async)
+app.use((err, req, res, next) => {
+  console.error('Error no manejado:', err);
+  if (res.headersSent) return next(err);
+  res.status(500).render('web/error', {
+    error: 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.'
+  });
+});
 
 // Escuchar en el puerto configurado
 app.listen(variables.PORT, () => {
