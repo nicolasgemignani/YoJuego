@@ -20,8 +20,7 @@ export const mostrarPantallaVotacion = async (req, res) => {
     res.render('web/votar', {
       partidoId: partido._id,
       jugadores: compañeros,
-      error: req.query.error, // Captura errores si el POST rebota
-      success: req.query.success
+      error: req.query.error // Captura errores si el POST rebota
     });
 
   } catch (error) {
@@ -50,7 +49,7 @@ export const guardarValoraciones = async (req, res) => {
       salto: salto === 'true' || salto === true
     });
 
-    res.redirect('/?success=' + encodeURIComponent(resultado.msg));
+    res.redirect('/?exito=' + encodeURIComponent(resultado.msg));
 
   } catch (error) {
     const partidoId = encodeURIComponent(req.body.partidoId || '');

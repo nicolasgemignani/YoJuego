@@ -47,7 +47,7 @@ Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se 
 
 ### Vistas y mensajes
 
-Handlebars, con el layout `views/layouts/main.hbs` y los helpers registrados en `app.js`. Los avisos al usuario viajan como query string en el redirect (`?exito=...`, `?error=...`, `encodeURIComponent`). En `voteWebController` también se usa `?success=`. Cualquier destino de redirect que venga del usuario tiene que pasar por `rutaSegura` (`utils/redireccion.js`), para evitar open redirects.
+Handlebars, con el layout `views/layouts/main.hbs` y los helpers registrados en `app.js`. Los avisos al usuario viajan como query string en el redirect (`?exito=...`, `?error=...`, `encodeURIComponent`). La home solo lee `exito` y `error`. Cualquier destino de redirect que venga del usuario tiene que pasar por `rutaSegura` (`utils/redireccion.js`), para evitar open redirects.
 
 ## Reglas de negocio clave
 

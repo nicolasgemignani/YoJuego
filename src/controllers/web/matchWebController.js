@@ -99,7 +99,7 @@ export const mostrarDashboard = async (req, res) => {
     // Juntamos todo para la vista, pero asegurando que los de ayer queden arriba en la cartelera
     const carteleraFinal = [...carteleraPrincipal, ...historialViejo];
     // =========================================================================
-    const successMsg = req.query.exito || req.query.success || null;
+    const successMsg = req.query.exito || null;
     const errorMsg = req.query.error || null;
 
     res.render('web/home', {
