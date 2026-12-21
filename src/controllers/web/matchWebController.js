@@ -1,4 +1,5 @@
 import matchService from '../../services/matchService.js';
+import { momentoInicio, momentoFin } from '../../utils/horarioPartido.js';
 
 // US04 y US05: Renderizar el Dashboard con la cartelera de partidos
 export const mostrarDashboard = async (req, res) => {
@@ -13,10 +14,9 @@ export const mostrarDashboard = async (req, res) => {
       // 💡 SOLUCIÓN: Limpiamos cualquier rastro de prototipos/getters extraños clonando de forma limpia
       const partido = JSON.parse(JSON.stringify(p));
 
-      // 1. FUSIONAR FECHA Y HORA EVITANDO EL DESFASAJE UTC
-      const fechaString = new Date(partido.fecha).toISOString().split('T')[0];
-      const momentoPartido = new Date(`${fechaString}T${partido.hora}:00`);
-      const momentoFinalizacion = new Date(momentoPartido.getTime() + 90 * 60 * 1000);
+      // 1. FUSIONAR FECHA Y HORA (en hora de Argentina, ver utils/horarioPartido.js)
+      const momentoPartido = momentoInicio(partido);
+      const momentoFinalizacion = momentoFin(partido);
 
       const yaTermino = ahora > momentoFinalizacion;
       const yaEmpezo = ahora > momentoPartido; 
@@ -67,6 +67,7 @@ export const mostrarDashboard = async (req, res) => {
         porcentajeTitulares,
         porcentajeSuplentes,
         
+        momentoPartido: momentoPartido.getTime(), // Para filtrar y ordenar sin recalcular
         yaTermino, // 💡 Agregado explícitamente para que funcionen los filtros .filter de abajo
         puedeValorar, 
         puedeAnotarse, 
@@ -83,34 +84,17 @@ export const mostrarDashboard = async (req, res) => {
     const unDiaAtras = new Date(ahora.getTime() - 24 * 60 * 60 * 1000);
 
     // 1. En la cartelera principal entran los futuros Y los partidos recientes de ayer (tolerancia)
-    const carteleraPrincipal = partidosFormateados.filter(p => {
-      const fechaString = new Date(p.fecha).toISOString().split('T')[0];
-      const momentoPartido = new Date(`${fechaString}T${p.hora}:00`);
-      
-      // Sigue visible si es del futuro O si pasó hace menos de 24 horas
-      return !p.yaTermino || momentoPartido >= unDiaAtras;
-    });
+    // Sigue visible si es del futuro O si pasó hace menos de 24 horas
+    const carteleraPrincipal = partidosFormateados.filter(p => !p.yaTermino || p.momentoPartido >= unDiaAtras.getTime());
 
     // 2. Historial puro: partidos viejos que ya superaron el día de tolerancia
-    const historialViejo = partidosFormateados.filter(p => {
-      const fechaString = new Date(p.fecha).toISOString().split('T')[0];
-      const momentoPartido = new Date(`${fechaString}T${p.hora}:00`);
-      return p.yaTermino && momentoPartido < unDiaAtras;
-    });
+    const historialViejo = partidosFormateados.filter(p => p.yaTermino && p.momentoPartido < unDiaAtras.getTime());
 
     // 3. Ordenamos la cartelera principal por fecha cronológica (los más próximos primero)
-    carteleraPrincipal.sort((a, b) => {
-      const deA = new Date(`${new Date(a.fecha).toISOString().split('T')[0]}T${a.hora}:00`);
-      const deB = new Date(`${new Date(b.fecha).toISOString().split('T')[0]}T${b.hora}:00`);
-      return deA - deB;
-    });
+    carteleraPrincipal.sort((a, b) => a.momentoPartido - b.momentoPartido);
 
     // 4. El historial viejo lo ordenamos al revés (los últimos que pasaron primero)
-    historialViejo.sort((a, b) => {
-      const deA = new Date(`${new Date(a.fecha).toISOString().split('T')[0]}T${a.hora}:00`);
-      const deB = new Date(`${new Date(b.fecha).toISOString().split('T')[0]}T${b.hora}:00`);
-      return deB - deA;
-    });
+    historialViejo.sort((a, b) => b.momentoPartido - a.momentoPartido);
 
     // Juntamos todo para la vista, pero asegurando que los de ayer queden arriba en la cartelera
     const carteleraFinal = [...carteleraPrincipal, ...historialViejo];
@@ -138,12 +122,7 @@ export const mostrarDashboard = async (req, res) => {
 export const unirseAPartido = async (req, res) => {
   try {
     const { id: partidoId } = req.params;
-    
-    if (!res.locals.isAuthenticated) {
-      return res.redirect('/web/login?error=Debés iniciar sesión para anotarte a un partido.');
-    }
-
-    const usuarioId = res.locals.user._id;
+    const usuarioId = req.user._id; // La ruta está protegida con asegurarAutenticadoWeb
 
     const { tipo } = await matchService.inscribirJugador(partidoId, usuarioId);
 
@@ -202,7 +181,7 @@ export const mostrarDetallePartido = async (req, res) => {
 export const bajarseDePartido = async (req, res) => {
   try {
     const { id: partidoId } = req.params;
-    const usuarioId = res.locals.user._id;
+    const usuarioId = req.user._id; // La ruta está protegida con asegurarAutenticadoWeb
 
     // El servicio procesa la baja y nos devuelve qué pasó con la cola de espera
     const { mensaje } = await matchService.darDeBajaJugador(partidoId, usuarioId);

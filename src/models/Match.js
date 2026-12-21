@@ -44,7 +44,10 @@ const MatchSchema = new Schema({
     default: 'abierto'
   }
 }, {
-  timestamps: true
+  timestamps: true,
+  // Si dos personas modifican el mismo partido a la vez (ej: se anotan al mismo tiempo),
+  // el segundo save() falla con VersionError en vez de pisar al primero y pasarse del cupo.
+  optimisticConcurrency: true
 });
 
 // Middleware PRE-VALIDATE
