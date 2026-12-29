@@ -7,7 +7,8 @@
     "start": "node src/app.js",
     "dev": "node --watch src/app.js",
     "seed:matches": "node src/seeds/matchSeed.js",
-    "seed:users": "node src/seeds/userSeed.js"
+    "seed:users": "node src/seeds/userSeed.js",
+    "lint": "eslint ."
   },
   "keywords": [],
   "author": "",
@@ -25,6 +26,12 @@
     "passport-jwt": "^4.0.1"
   },
   "devDependencies": {
-    "dotenv": "^17.4.2"
+    "@eslint/js": "^10.0.1",
+    "dotenv": "^17.4.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

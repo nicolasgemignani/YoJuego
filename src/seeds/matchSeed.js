@@ -106,7 +106,7 @@ const sembrarPartidos = async () => {
           
           try {
             partidoActual.anotarJugador(usuario._id);
-          } catch (e) {
+          } catch {
             // Manejo silencioso por si se intenta duplicar en el mismo partido
           }
         }

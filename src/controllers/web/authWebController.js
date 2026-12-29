@@ -83,8 +83,7 @@ export const procesarLogin = async (req, res) => {
     
     return res.redirect(rutaRedireccion);
 
-  } catch (error) {
-      // Tu catch actual está perfecto porque ya lee desde req.body!
+  } catch {
       const destino = rutaSegura(req.body.redirect, '');
       const origen = destino ? `&redirect=${encodeURIComponent(destino)}` : '';
       res.redirect(`/web/login?error=${encodeURIComponent('Credenciales inválidas.')}${origen}`);

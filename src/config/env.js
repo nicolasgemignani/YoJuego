@@ -4,7 +4,7 @@ import nodeProcess from 'node:process';
 // Carga nativa del archivo .env (Node.js 20+)
 try {
   nodeProcess.loadEnvFile();
-} catch (error) {
+} catch {
   // En producción (como Render), las variables se cargan directo al entorno, 
   // así que si no encuentra el archivo físico .env, que no rompa la app.
   if (nodeProcess.env.NODE_ENV === 'development') {

@@ -21,7 +21,7 @@ const modificarPartidoConReintento = async (partidoId, modificar) => {
     } catch (error) {
       if (error.name === 'VersionError' && intento < MAX_REINTENTOS) continue;
       if (error.name === 'VersionError') {
-        throw new Error('Mucha gente se está anotando a la vez. Probá de nuevo en unos segundos.');
+        throw new Error('Mucha gente se está anotando a la vez. Probá de nuevo en unos segundos.', { cause: error });
       }
       throw error;
     }

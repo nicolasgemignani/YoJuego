@@ -13,7 +13,9 @@ YoJuego: web para organizar partidos de fútbol amateur (cartelera, inscripción
 - Un solo archivo: `node --test test/match.test.js`. Un solo test: `node --test --test-name-pattern="FIFO" test/match.test.js`.
 - `npm run seed:users` y después `npm run seed:matches`: cargan datos de prueba. Usuarios `jugador1@test.com` a `jugador35@test.com`, contraseña `password123`. **`seed:matches` borra todos los partidos y todos los votos** de la base configurada en `MONGO_URI`.
 
-No hay linter ni build.
+- `npm run lint`: ESLint (`eslint.config.js`). Tiene que pasar sin errores, igual que los tests: GitHub Actions corre los dos en cada push y cada PR (`.github/workflows/ci.yml`).
+
+No hay build.
 
 `.env` en la raíz (se carga con `process.loadEnvFile()` en `src/config/env.js`, no con dotenv): `MONGO_URI` y `PRIVATE_KEY` son obligatorias, `PORT` toma 3000 por defecto y `MATCH_TZ_OFFSET` toma `-03:00`. Si falta `MONGO_URI`, la app tira error al arrancar. Si no puede conectar a Mongo, hace `process.exit(1)`.
 

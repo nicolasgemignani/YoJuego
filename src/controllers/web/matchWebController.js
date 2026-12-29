@@ -172,7 +172,7 @@ export const mostrarDetallePartido = async (req, res) => {
     };
 
     res.render('web/partidoDetalle', { partido: partidoFormateado });
-  } catch (error) {
+  } catch {
     res.redirect('/?error=Error al cargar el detalle del partido.');
   }
 };
