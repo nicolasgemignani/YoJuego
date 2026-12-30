@@ -20,6 +20,19 @@ Stack: Node.js 22, Express 5, Handlebars, MongoDB (Mongoose), JWT en cookie con 
 3. Cargar datos de prueba (opcional): `npm run seed:users` y después `npm run seed:matches`. Los usuarios son `jugador1@test.com` a `jugador35@test.com`, con contraseña `password123`.
 4. Levantar el servidor: `npm run dev` (se reinicia solo con cada cambio) o `npm start`.
 
+## Ambientes
+
+Hay dos bases de MongoDB en el mismo cluster de Atlas:
+
+| Base | Para qué | Dónde se configura |
+| --- | --- | --- |
+| `YoJuego` | Desarrollo y pruebas | `MONGO_URI` en tu `.env` |
+| `yojuego_prod` | Producción | Variables de entorno de Render, con `NODE_ENV=production` |
+
+- Nunca pongas la URI de producción en tu `.env`.
+- Los seeds borran datos (`seed:matches` borra todos los partidos y votos), así que se niegan a correr con `NODE_ENV=production` o contra una base cuyo nombre termine en `_prod`. Lo controlan con la base a la que se conectaron de verdad, antes de borrar nada (`src/seeds/protegerSeed.js`).
+- Al arrancar, la app escribe en el log a qué base se conectó (`MongoDB Atlas Conectado: … (base: …)`). En Render tiene que decir `yojuego_prod`.
+
 ## Tests
 
 `npm test` corre los tests con el runner de Node (`node --test`). No necesitan base de datos. `npm run lint` revisa el código con ESLint.

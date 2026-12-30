@@ -1,8 +1,8 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from '../models/User.js';
 import Match from '../models/Match.js';
 import Vote from '../models/Vote.js'; // 💡 Importamos votos para limpiar también
+import { conectarParaSeed } from './protegerSeed.js';
 
 dotenv.config();
 
@@ -24,8 +24,8 @@ const tiposCancha = [5, 7, 11, 5, 5, 7, 5, 11, 5, 7];
 
 const sembrarPartidos = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI);
-    console.log('🔌 Conectado a MongoDB para la siembra de partidos...');
+    // Se niega a seguir si es producción, antes de borrar nada
+    await conectarParaSeed(process.env.MONGO_URI || process.env.MONGODB_URI);
 
     // 1. Limpiar partidos y votos viejos
     await Match.deleteMany({});
