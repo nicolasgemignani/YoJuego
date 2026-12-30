@@ -18,7 +18,7 @@ class TokenService {
   verificarToken(token) {
     try {
       return jwt.verify(token, variables.PRIVATE_KEY);
-    } catch (error) {
+    } catch {
       return null;
     }
   }

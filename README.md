@@ -7,7 +7,7 @@ Stack: Node.js 22, Express 5, Handlebars, MongoDB (Mongoose), JWT en cookie con 
 ## Cómo correrlo
 
 1. Instalar dependencias: `npm install`
-2. Crear un archivo `.env` en la raíz:
+2. Copiar `.env.example` como `.env` en la raíz y completar los valores:
 
    ```
    MONGO_URI=mongodb+srv://...
@@ -22,7 +22,9 @@ Stack: Node.js 22, Express 5, Handlebars, MongoDB (Mongoose), JWT en cookie con 
 
 ## Tests
 
-`npm test` corre los tests con el runner de Node (`node --test`). No necesitan base de datos.
+`npm test` corre los tests con el runner de Node (`node --test`). No necesitan base de datos. `npm run lint` revisa el código con ESLint.
+
+GitHub Actions corre las dos cosas en cada push y cada PR.
 
 ## Estructura
 

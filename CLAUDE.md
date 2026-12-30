@@ -6,14 +6,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 YoJuego: web para organizar partidos de fútbol amateur (cartelera, inscripción como titular o suplente con lista de espera FIFO, y valoración entre jugadores al terminar el partido). Node.js 22, Express 5, Handlebars (`hbs`), MongoDB con Mongoose, JWT en cookie con Passport. ES modules (`"type": "module"`). El código, los comentarios y los mensajes al usuario están en español rioplatense.
 
+## Plan de trabajo
+
+El plan está en `docs/PLAN.md`: etapas, tareas y decisiones tomadas. Leelo antes de empezar una tarea o cuando pregunten cómo seguir, y marcá la tarea como hecha en el mismo PR.
+
 ## Comandos
 
 - `npm run dev`: servidor con `node --watch` (se reinicia con cada cambio). `npm start` lo levanta sin watch.
 - `npm test`: corre todos los tests con el runner nativo (`node --test`, toma `test/*.test.js`). No necesitan base de datos.
 - Un solo archivo: `node --test test/match.test.js`. Un solo test: `node --test --test-name-pattern="FIFO" test/match.test.js`.
 - `npm run seed:users` y después `npm run seed:matches`: cargan datos de prueba. Usuarios `jugador1@test.com` a `jugador35@test.com`, contraseña `password123`. **`seed:matches` borra todos los partidos y todos los votos** de la base configurada en `MONGO_URI`.
+- `npm run lint`: ESLint (`eslint.config.js`). Tiene que pasar sin errores, igual que los tests: GitHub Actions corre los dos en cada push y cada PR (`.github/workflows/ci.yml`).
 
-No hay linter ni build.
+No hay build.
 
 `.env` en la raíz (se carga con `process.loadEnvFile()` en `src/config/env.js`, no con dotenv): `MONGO_URI` y `PRIVATE_KEY` son obligatorias, `PORT` toma 3000 por defecto y `MATCH_TZ_OFFSET` toma `-03:00`. Si falta `MONGO_URI`, la app tira error al arrancar. Si no puede conectar a Mongo, hace `process.exit(1)`.
 
@@ -48,6 +53,8 @@ Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se 
 ### Vistas y mensajes
 
 Handlebars, con el layout `views/layouts/main.hbs` y los helpers registrados en `app.js`. Los avisos al usuario viajan como query string en el redirect (`?exito=...`, `?error=...`, `encodeURIComponent`). La home solo lee `exito` y `error`. Cualquier destino de redirect que venga del usuario tiene que pasar por `rutaSegura` (`utils/redireccion.js`), para evitar open redirects.
+
+A `res.render` pasale siempre un objeto con claves fijas. Nunca `req.body` ni `req.query` directo ni esparcidos con `...`: si hace falta reusar lo que mandó el usuario, va anidado (como `valores: req.body` en el registro). `hbs` mezcla los datos de la vista con su configuración interna y eso permite leer archivos del servidor (GHSA-7f5c-rpf4-86p8, sin parche). Por eso `npm audit` lo marca siempre.
 
 ## Reglas de negocio clave
 

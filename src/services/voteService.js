@@ -110,7 +110,7 @@ class VoteService {
     } catch (error) {
       // Doble envío del formulario: el índice único de Vote frena el segundo
       if (error.code === 11000) {
-        throw new Error('Ya registraste tus valoraciones para este partido. No podés votar dos veces.');
+        throw new Error('Ya registraste tus valoraciones para este partido. No podés votar dos veces.', { cause: error });
       }
       throw error;
     }

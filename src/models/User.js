@@ -127,11 +127,7 @@ UserSchema.loadClass(UserClass);
 
 // Middleware pre-save
 UserSchema.pre('save', async function() {
-  try {
-    await this.encriptarPassword();
-  } catch (error) {
-    throw(error);
-  }
+  await this.encriptarPassword();
 });
 
 const User = mongoose.model('User', UserSchema);
