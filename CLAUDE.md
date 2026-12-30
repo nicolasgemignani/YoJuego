@@ -6,13 +6,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 YoJuego: web para organizar partidos de fútbol amateur (cartelera, inscripción como titular o suplente con lista de espera FIFO, y valoración entre jugadores al terminar el partido). Node.js 22, Express 5, Handlebars (`hbs`), MongoDB con Mongoose, JWT en cookie con Passport. ES modules (`"type": "module"`). El código, los comentarios y los mensajes al usuario están en español rioplatense.
 
+## Plan de trabajo
+
+El plan está en `docs/PLAN.md`: etapas, tareas y decisiones tomadas. Leelo antes de empezar una tarea o cuando pregunten cómo seguir, y marcá la tarea como hecha en el mismo PR.
+
 ## Comandos
 
 - `npm run dev`: servidor con `node --watch` (se reinicia con cada cambio). `npm start` lo levanta sin watch.
 - `npm test`: corre todos los tests con el runner nativo (`node --test`, toma `test/*.test.js`). No necesitan base de datos.
 - Un solo archivo: `node --test test/match.test.js`. Un solo test: `node --test --test-name-pattern="FIFO" test/match.test.js`.
 - `npm run seed:users` y después `npm run seed:matches`: cargan datos de prueba. Usuarios `jugador1@test.com` a `jugador35@test.com`, contraseña `password123`. **`seed:matches` borra todos los partidos y todos los votos** de la base configurada en `MONGO_URI`.
-
 - `npm run lint`: ESLint (`eslint.config.js`). Tiene que pasar sin errores, igual que los tests: GitHub Actions corre los dos en cada push y cada PR (`.github/workflows/ci.yml`).
 
 No hay build.
