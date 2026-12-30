@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const modalMedalla = new bootstrap.Modal(modalElement);
   const btnEnviar = document.getElementById('btnEnviar');
   const countVotosText = document.getElementById('countVotos');
+  // El máximo lo manda el servidor (REGLAS.maxMedallasPorVotacion en src/config/reglas.js)
+  const maxMedallas = Number(document.getElementById('formVotacion').dataset.maxMedallas);
 
   // Solución al error de Accesibilidad/Foco de Bootstrap al cerrar el modal
   modalElement.addEventListener('hidden.bs.modal', () => {
@@ -21,8 +23,8 @@ document.addEventListener('DOMContentLoaded', () => {
     card.addEventListener('click', () => {
       jugadorSeleccionadoId = card.getAttribute('data-id');
       
-      // 🛡️ Si ya hay 2 votos y esta carta NO está seleccionada, bloqueamos el click
-      if (votosGuardados.size >= 2 && !votosGuardados.has(jugadorSeleccionadoId)) {
+      // 🛡️ Si ya se dieron todas las medallas y esta carta NO está seleccionada, bloqueamos el click
+      if (votosGuardados.size >= maxMedallas && !votosGuardados.has(jugadorSeleccionadoId)) {
         return; 
       }
 
@@ -116,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.fifa-card').forEach(card => {
         const id = card.getAttribute('data-id');
 
-        if (cantidad >= 2) {
+        if (cantidad >= maxMedallas) {
         if (!votosGuardados.has(id)) {
             // Inyectamos los filtros directo usando la API de estilos
             card.style.setProperty('filter', 'grayscale(100%) brightness(50%)', 'important');
@@ -129,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.style.cursor = 'pointer';
         }
         } else {
-        // Si hay menos de 2 votos, limpiamos los estilos de todas las cartas
+        // Si quedan medallas por dar, limpiamos los estilos de todas las cartas
         card.style.filter = '';
         card.style.opacity = '';
         card.style.cursor = 'pointer';

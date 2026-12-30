@@ -144,7 +144,7 @@ class MatchService {
       .sort({ fecha: 1 })
       .lean();
 
-    // 2. Nos quedamos con los que ya terminaron (inicio + 90 min)
+    // 2. Nos quedamos con los que ya terminaron (inicio + REGLAS.duracionPartidoMin, ver horarioPartido.js)
     const terminados = partidosDelUsuario.filter(p => yaTermino(p, ahora));
     if (terminados.length === 0) return null;
 

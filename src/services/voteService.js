@@ -2,9 +2,8 @@ import Vote from '../models/Vote.js';
 import User from '../models/User.js';
 import Match from '../models/Match.js';
 import { yaTermino } from '../utils/horarioPartido.js';
+import { REGLAS, esMedallaValida } from '../config/reglas.js';
 import { NoEncontrado, ReglaDeNegocio, SinPermiso } from '../errors.js';
-
-const MEDALLAS_VALIDAS = ['jugadorPartido', 'actitudEsfuerzo', 'buenCompanero'];
 
 const esTitularDe = (partido, usuarioId) =>
   partido.jugadores.some(id => id.toString() === usuarioId.toString());
@@ -44,7 +43,7 @@ class VoteService {
 
       const usuario = await User.findById(votanteId);
       if (usuario) {
-        usuario.penalizarPorNoVotar(); // honor -= 2 (secreto)
+        usuario.penalizarPorNoVotar(); // Resta REGLAS.penalizacionSaltarVotacion de honor (secreto)
         await usuario.save();
       }
 
@@ -56,12 +55,12 @@ class VoteService {
     if (!Array.isArray(votos) || votos.length === 0) {
       throw new ReglaDeNegocio('Deberías seleccionar al menos una medalla o saltar la votación.');
     }
-    if (votos.length > 2) {
-      throw new ReglaDeNegocio('No podés otorgar más de 2 medallas por partido.');
+    if (votos.length > REGLAS.maxMedallasPorVotacion) {
+      throw new ReglaDeNegocio(`No podés otorgar más de ${REGLAS.maxMedallasPorVotacion} medallas por partido.`);
     }
 
     for (const { receptorId, tipoMedalla } of votos) {
-      if (!MEDALLAS_VALIDAS.includes(tipoMedalla)) {
+      if (!esMedallaValida(tipoMedalla)) {
         throw new ReglaDeNegocio('Medalla inválida.');
       }
       if (!receptorId) {

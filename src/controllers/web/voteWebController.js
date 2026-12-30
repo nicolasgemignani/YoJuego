@@ -1,6 +1,7 @@
 import User from '../../models/User.js';
 import voteService from '../../services/voteService.js';
 import { ReglaDeNegocio, mensajeParaUsuario } from '../../errors.js';
+import { REGLAS } from '../../config/reglas.js';
 
 // Renderiza la pantalla con las cartas estilo FIFA
 export const mostrarPantallaVotacion = async (req, res) => {
@@ -20,7 +21,8 @@ export const mostrarPantallaVotacion = async (req, res) => {
     // 3. Renderizamos la vista pasándole los datos limpios
     res.render('web/votar', {
       partidoId: partido._id,
-      jugadores: compañeros
+      jugadores: compañeros,
+      maxMedallas: REGLAS.maxMedallasPorVotacion // Lo usan el texto y el JS del navegador
     });
 
   } catch (error) {

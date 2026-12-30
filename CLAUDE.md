@@ -28,6 +28,10 @@ Ambientes: dos bases en el mismo cluster de Atlas. `YoJuego` es la de desarrollo
 
 Capas: `routes` → `controllers/web` (arman los datos de cada vista y redirigen) → `services` (reglas de negocio) → `models`. Las reglas propias de cada entidad viven en los modelos como métodos: en `Match`, `anotarJugador` y `darDeBajaJugador` manejan cupos, lista de espera FIFO y el estado `abierto`/`completo`. En `User` (con `loadClass`), `recibirMedalla`, `actualizarRango` y `penalizarPorNoVotar`. Los services agregan las validaciones que dependen del contexto: horario, permisos y que no se vote dos veces.
 
+### Reglas de negocio (`src/config/reglas.js`)
+
+Todos los valores ajustables viven en `REGLAS`: duración del partido, cupos (`cupoTitulares`, `cupoListaDeEspera`), puntos por medalla (`puntosDeMedalla`), umbrales de rango (`rangoSegunPuntos`), penalización por saltar la votación, máximo de medallas y honor inicial. Un valor de negocio nuevo va ahí, nunca escrito suelto en el código. `REGLAS` está congelado en todos los niveles. El JS del navegador no puede importarlo: el valor le llega por la vista (`votar.hbs` pasa `maxMedallas` en `data-max-medallas`). `test/reglas.test.js` fija los valores actuales a través de los métodos de `User` y `Match`. Si cambiás una regla a propósito, actualizá ese test en el mismo PR.
+
 ### Errores (`src/errors.js`)
 
 Los errores pensados para el usuario se tiran con una subclase de `AppError`: `NoEncontrado` (404), `ReglaDeNegocio` (409) o `SinPermiso` (403). Nunca con `new Error`. Los `catch` de los controladores no usan `error.message`: pasan por `mensajeParaUsuario(error, textoGenerico)`, que deja pasar el mensaje de un `AppError` y manda cualquier otro error al log con el texto genérico. El manejador central de `app.js` hace lo mismo y usa el status del `AppError`.
@@ -43,7 +47,7 @@ Passport lee el token primero del header `Authorization: Bearer` y después de l
 
 ### Horarios (`src/utils/horarioPartido.js`)
 
-Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se interpreta en hora de Argentina aunque el servidor corra en UTC (Render). Usá siempre `momentoInicio`, `momentoFin`, `yaEmpezo` y `yaTermino`. **Nunca** armes la fecha con `new Date('YYYY-MM-DDTHH:MM')`, porque corre los partidos 3 horas. Un partido dura 90 minutos. Las consultas a Mongo por `fecha` dejan un margen de 24 hs, porque la hora real está en `hora`.
+Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se interpreta en hora de Argentina aunque el servidor corra en UTC (Render). Usá siempre `momentoInicio`, `momentoFin`, `yaEmpezo` y `yaTermino`. **Nunca** armes la fecha con `new Date('YYYY-MM-DDTHH:MM')`, porque corre los partidos 3 horas. Un partido dura `REGLAS.duracionPartidoMin` (90 minutos). Las consultas a Mongo por `fecha` dejan un margen de 24 hs, porque la hora real está en `hora`.
 
 ### Concurrencia en inscripciones
 
@@ -52,9 +56,9 @@ Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se 
 ### Votación (`services/voteService.js`)
 
 - Solo pueden votar los titulares de un partido terminado, y solo a otros titulares de ese partido. Se pueden dar hasta 2 medallas por partido (`jugadorPartido`, `actitudEsfuerzo`, `buenCompanero`), sin repetir medalla ni receptor.
-- Saltear la votación guarda un `Vote` con `tipoMedalla: 'salto'` sin receptor y resta 2 de honor.
+- Saltear la votación guarda un `Vote` con `tipoMedalla: 'salto'` sin receptor y resta `REGLAS.penalizacionSaltarVotacion` (2) de honor.
 - `validarPuedeVotar` se usa tanto en el GET de la pantalla como en el POST de guardado. El índice único de `Vote` frena los dobles envíos (error 11000).
-- Las medallas `jugadorPartido` y `actitudEsfuerzo` suman a `rangoPuntos`, que define el rango: Bronce, Plata desde 100, Oro desde 300. `buenCompanero` suma solo a `honor`.
+- Las medallas `jugadorPartido` y `actitudEsfuerzo` suman a `rangoPuntos`, que define el rango: Bronce, Plata desde 100, Oro desde 300 (`REGLAS.rangos`). `buenCompanero` suma solo a `honor`. Los puntos de cada medalla están en `REGLAS.medallas`. Un tipo que no existe no suma nada.
 
 ### Vistas y mensajes
 
@@ -69,4 +73,4 @@ A `res.render` pasale siempre un objeto con claves fijas. Nunca `req.body` ni `r
 ## Reglas de negocio clave
 
 - No se puede anotar ni bajar de un partido que ya empezó, ni anotarse a uno cancelado.
-- El cupo de titulares es `tipoCancha * 2`. La lista de espera admite como máximo un equipo (`tipoCancha` suplentes). Cuando se baja un titular, sube el primer suplente.
+- El cupo de titulares es `tipoCancha * 2` (`cupoTitulares`). La lista de espera admite como máximo un equipo, `tipoCancha` suplentes (`cupoListaDeEspera`). Cuando se baja un titular, sube el primer suplente.

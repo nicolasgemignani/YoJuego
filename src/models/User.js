@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { REGLAS, puntosDeMedalla, rangoSegunPuntos } from '../config/reglas.js';
 
 const UserSchema = new mongoose.Schema({
   email: {
@@ -42,7 +43,7 @@ const UserSchema = new mongoose.Schema({
   // 💡 NUEVO: El honor mide únicamente la conducta y reputación humana
   honor: {
     type: Number,
-    default: 50,
+    default: REGLAS.honorInicial,
     min: 0 // Para que las penalizaciones por no votar no lo dejen en negativo
   },
   // 💡 NUEVO: Medallas rebautizadas con los nombres reales del fútbol
@@ -76,26 +77,18 @@ class UserClass {
 
   // 💡 ACTUALIZADO: El rango ahora se evalúa según los "rangoPuntos", no por el honor
   actualizarRango() {
-    if (this.rangoPuntos >= 300) this.rango = 'Oro';
-    else if (this.rangoPuntos >= 100) this.rango = 'Plata';
-    else this.rango = 'Bronce';
+    this.rango = rangoSegunPuntos(this.rangoPuntos); // Umbrales en config/reglas.js
   }
 
   // 💡 ACTUALIZADO: Lógica de medallas según el nuevo sistema de 2 ejes
+  // Lo que suma cada medalla (rango competitivo u honor social) está en config/reglas.js.
+  // Un tipo que no existe no suma nada.
   recibirMedalla(tipoMedalla) {
-    if (tipoMedalla === 'jugadorPartido') {
-      this.medallas.jugadorPartido += 1;
-      this.rangoPuntos += 10; // 🔥 Suma directo al Rango Competitivo
-    }
-    
-    if (tipoMedalla === 'actitudEsfuerzo') {
-      this.medallas.actitudEsfuerzo += 1;
-      this.rangoPuntos += 5;  // 💪 Suma directo al Rango Competitivo
-    }
-    
-    if (tipoMedalla === 'buenCompanero') {
-      this.medallas.buenCompanero += 1;
-      this.honor += 5;        // 🤝 Suma únicamente al Honor Social
+    const puntos = puntosDeMedalla(tipoMedalla);
+    if (puntos) {
+      this.medallas[tipoMedalla] += 1;
+      this.rangoPuntos += puntos.rangoPuntos ?? 0;
+      this.honor += puntos.honor ?? 0;
     }
 
     // Evaluamos automáticamente si sube de Rango (Bronce -> Plata -> Oro)
@@ -104,7 +97,7 @@ class UserClass {
 
   // 💡 NUEVO: Método para aplicar la penalización si el pibe skipea la votación
   penalizarPorNoVotar() {
-    this.honor = Math.max(0, this.honor - 2); // Le resta 2 puntos cuidando el mínimo de 0
+    this.honor = Math.max(0, this.honor - REGLAS.penalizacionSaltarVotacion); // Cuidando el mínimo de 0
   }
 
   // --- Métodos Estáticos / De Clase ---
