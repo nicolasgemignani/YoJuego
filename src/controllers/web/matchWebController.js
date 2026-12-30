@@ -1,6 +1,7 @@
 import matchService from '../../services/matchService.js';
 import { momentoInicio, momentoFin } from '../../utils/horarioPartido.js';
 import { mensajeParaUsuario } from '../../errors.js';
+import { cupoTitulares, cupoListaDeEspera } from '../../config/reglas.js';
 
 // US04 y US05: Renderizar el Dashboard con la cartelera de partidos
 export const mostrarDashboard = async (req, res) => {
@@ -24,11 +25,11 @@ export const mostrarDashboard = async (req, res) => {
 
       // 2. Conteo Blindado (Mapea bien si son Objetos u ObjectIds)
       const totalTitulares = Array.isArray(partido.jugadores) ? partido.jugadores.length : 0;
-      const maxTitulares = partido.cupoMaximo || (partido.tipoCancha ? partido.tipoCancha * 2 : 10);
+      const maxTitulares = partido.cupoMaximo || (partido.tipoCancha ? cupoTitulares(partido.tipoCancha) : 10);
       const cuposLibres = maxTitulares - totalTitulares;
 
       const totalSuplentes = Array.isArray(partido.suplentes) ? partido.suplentes.length : 0;
-      const maxSuplentes = partido.tipoCancha || 5; 
+      const maxSuplentes = partido.tipoCancha ? cupoListaDeEspera(partido.tipoCancha) : 5;
 
       // 3. Cálculos de Porcentajes matemáticos limpios
       const porcentajeTitulares = maxTitulares > 0 ? Math.min((totalTitulares / maxTitulares) * 100, 100) : 0;
@@ -153,7 +154,7 @@ export const mostrarDetallePartido = async (req, res) => {
     const esSuplente = partido.suplentes?.some(s => s?._id?.toString() === usuarioLogueadoId) || false;
 
     // 💡 CÁLCULO DE SUPLENTES Y CONTADORES EN DETALLE
-    const limiteSuplentes = partido.tipoCancha;
+    const limiteSuplentes = cupoListaDeEspera(partido.tipoCancha);
     const cantidadSuplentes = partido.suplentes?.length || 0;
     const listaEsperaLlena = cantidadSuplentes >= limiteSuplentes;
     const contadorSuplentes = `${cantidadSuplentes}/${limiteSuplentes}`;

@@ -1,5 +1,6 @@
 import { Schema, model } from 'mongoose';
 import { ReglaDeNegocio } from '../errors.js';
+import { cupoTitulares, cupoListaDeEspera } from '../config/reglas.js';
 
 const MatchSchema = new Schema({
   fecha: {
@@ -54,7 +55,7 @@ const MatchSchema = new Schema({
 // Middleware PRE-VALIDATE
 MatchSchema.pre('validate', function() {
   if (this.tipoCancha && !this.cupoMaximo) {
-    this.cupoMaximo = this.tipoCancha * 2;
+    this.cupoMaximo = cupoTitulares(this.tipoCancha);
   }
 });
 
@@ -91,8 +92,8 @@ MatchSchema.methods.anotarJugador = function(usuarioId) {
     return { tipo: 'titular' };
   } else {
     // 3. ⏳ Si no hay cupo titular, evaluamos el límite de la cola de espera
-    // El límite de suplentes es igual a los jugadores de un equipo entero (this.tipoCancha: 5, 7 u 11)
-    const limiteSuplentes = this.tipoCancha;
+    // El límite de suplentes está en config/reglas.js (hoy, un equipo entero)
+    const limiteSuplentes = cupoListaDeEspera(this.tipoCancha);
 
     if (this.suplentes.length >= limiteSuplentes) {
       throw new ReglaDeNegocio('El partido y la lista de espera están completamente llenos.');

@@ -6,8 +6,10 @@
 // interpreta en la zona del servidor y corre todos los partidos 3 horas.
 // Por eso fijamos el offset de forma explícita (Argentina no tiene horario de verano).
 
+import { REGLAS } from '../config/reglas.js';
+
 export const OFFSET_ZONA_HORARIA = process.env.MATCH_TZ_OFFSET || '-03:00';
-export const DURACION_PARTIDO_MS = 90 * 60 * 1000;
+export const DURACION_PARTIDO_MS = REGLAS.duracionPartidoMin * 60 * 1000;
 
 // Devuelve el Date exacto en que arranca el partido.
 export const momentoInicio = (partido) => {
@@ -15,7 +17,7 @@ export const momentoInicio = (partido) => {
   return new Date(`${fechaString}T${partido.hora}:00${OFFSET_ZONA_HORARIA}`);
 };
 
-// Devuelve el Date en que termina el partido (inicio + 90 minutos).
+// Devuelve el Date en que termina el partido (inicio + REGLAS.duracionPartidoMin).
 export const momentoFin = (partido) =>
   new Date(momentoInicio(partido).getTime() + DURACION_PARTIDO_MS);
 
