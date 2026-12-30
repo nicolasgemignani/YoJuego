@@ -9,24 +9,6 @@
     </p>
   </div>
 
-  {{#if success}}
-    <div class="alert custom-alert-minimal alert-dismissible fade show shadow-sm mb-4" role="alert">
-      <div class="d-flex align-items-center">
-        <!-- Un punto neón sutil en lugar de un icono o texto pesado -->
-        <span class="alert-dot me-3"></span>
-        <span class="small text-white-50">{{success}}</span>
-      </div>
-      <button type="button" class="btn-close btn-close-white custom-close-minimal" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-  {{/if}}
-
-  {{#if error}}
-    <div class="alert alert-warning bg-warning bg-opacity-10 border-warning text-warning alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
-      <strong>⚠️ Atención:</strong> {{error}}
-      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-  {{/if}}
-
   <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {{#each partidos}}
       <div class="col">

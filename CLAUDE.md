@@ -56,7 +56,11 @@ Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se 
 
 ### Vistas y mensajes
 
-Handlebars, con el layout `views/layouts/main.hbs` y los helpers registrados en `app.js`. Los avisos al usuario viajan como query string en el redirect (`?exito=...`, `?error=...`, `encodeURIComponent`). La home solo lee `exito` y `error`. Cualquier destino de redirect que venga del usuario tiene que pasar por `rutaSegura` (`utils/redireccion.js`), para evitar open redirects.
+Handlebars, con el layout `views/layouts/main.hbs` y los helpers registrados en `app.js`.
+
+Los avisos al usuario son mensajes flash (`middlewares/flash.js`): `res.flash('exito' | 'error', texto)` y después `res.redirect(...)`. Nunca por la URL (`?exito=`, `?error=`), porque cualquiera podría armar un link con un aviso falso. El aviso viaja en la cookie `flash` (httpOnly, sameSite lax, secure en producción) y se borra recién en el próximo `res.render`, así que sobrevive a redirects intermedios como el de `checkVotoPendiente`. Lo muestra el partial `views/partials/avisos.hbs`, que está en el layout, junto con el `error` que pase un `res.render` sin redirect (registro fallido, cartelera que no cargó). Las vistas no tienen bloques de aviso propios, y los textos van siempre con `{{ }}` (escapados), nunca con `{{{ }}}`. La página `web/error` recibe su texto como `mensaje`, no como `error`, para que el partial no lo muestre dos veces.
+
+Cualquier destino de redirect que venga del usuario tiene que pasar por `rutaSegura` (`utils/redireccion.js`), para evitar open redirects.
 
 A `res.render` pasale siempre un objeto con claves fijas. Nunca `req.body` ni `req.query` directo ni esparcidos con `...`: si hace falta reusar lo que mandó el usuario, va anidado (como `valores: req.body` en el registro). `hbs` mezcla los datos de la vista con su configuración interna y eso permite leer archivos del servidor (GHSA-7f5c-rpf4-86p8, sin parche). Por eso `npm audit` lo marca siempre.
 

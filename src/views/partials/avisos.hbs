@@ -1,0 +1,23 @@
+{{!-- Avisos al usuario. Los textos van siempre con {{ }} (escapados), nunca con {{{ }}}. --}}
+{{!-- flash: viene de la cookie, tras un redirect. error: lo pasa un res.render sin redirect (cartelera, registro). --}}
+{{#if flash.exito}}
+  <div class="alert custom-alert-minimal alert-dismissible fade show shadow-sm mb-4" role="alert">
+    <div class="d-flex align-items-center">
+      <span class="alert-dot me-3"></span>
+      <span class="small text-white-50">{{flash.exito}}</span>
+    </div>
+    <button type="button" class="btn-close btn-close-white custom-close-minimal" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+  </div>
+{{/if}}
+{{#if flash.error}}
+  <div class="alert alert-warning bg-warning bg-opacity-10 border-warning text-warning alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+    <strong>⚠️ Atención:</strong> {{flash.error}}
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+  </div>
+{{/if}}
+{{#if error}}
+  <div class="alert alert-warning bg-warning bg-opacity-10 border-warning text-warning alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+    <strong>⚠️ Atención:</strong> {{error}}
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+  </div>
+{{/if}}

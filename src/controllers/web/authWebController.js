@@ -30,8 +30,9 @@ export const procesarRegistro = async (req, res) => {
     // 3. Llamamos al servicio pasando solo los datos estructurados
     await authService.registrarUsuario(datosRegistro);
     
-    // Si sale bien, lo mandamos al login avisando por la URL que fue exitoso
-    res.redirect('/web/login?registered=true');
+    // Si sale bien, lo mandamos al login con el aviso de éxito
+    res.flash('exito', '🎉 ¡Registro exitoso! Ya podés iniciar sesión.');
+    res.redirect('/web/login');
   } catch (error) {
     // Si hay un error (ej: email duplicado), volvemos a mostrar el formulario 
     // pasándole el mensaje de error para mostrarlo en el HTML, y los datos viejos para que no tenga que reescribir todo
@@ -45,7 +46,6 @@ export const procesarRegistro = async (req, res) => {
 // Pantalla de login temporal para la redirección
 export const mostrarLogin = (req, res) => {
   res.render('web/login', { 
-    error: req.query.error,
     redirect: rutaSegura(req.query.redirect, '') // 👈 Solo rutas internas de la app
   });
 };
@@ -87,8 +87,9 @@ export const procesarLogin = async (req, res) => {
   } catch (error) {
       const mensaje = mensajeParaUsuario(error, 'No pudimos iniciar sesión. Probá de nuevo en unos minutos.');
       const destino = rutaSegura(req.body.redirect, '');
-      const origen = destino ? `&redirect=${encodeURIComponent(destino)}` : '';
-      res.redirect(`/web/login?error=${encodeURIComponent(mensaje)}${origen}`);
+      const origen = destino ? `?redirect=${encodeURIComponent(destino)}` : '';
+      res.flash('error', mensaje);
+      res.redirect(`/web/login${origen}`);
   }
 };
 
@@ -98,6 +99,7 @@ export const cerrarSesion = (req, res) => {
   // 1. Chequeá que el nombre coincida con el que usaste en el login (sea 'jwt' o 'token')
   res.clearCookie('jwt'); 
   
-  // 2. Redirección limpia (al login con flag, o a la home con el ?exito que lee tu nuevo home.hbs)
-  res.redirect('/?exito=Sesión cerrada correctamente. ¡Volvé pronto!');
+  // 2. Volvemos a la home con el aviso
+  res.flash('exito', 'Sesión cerrada correctamente. ¡Volvé pronto!');
+  res.redirect('/');
 };
