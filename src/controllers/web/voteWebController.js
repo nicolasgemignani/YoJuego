@@ -20,12 +20,12 @@ export const mostrarPantallaVotacion = async (req, res) => {
     // 3. Renderizamos la vista pasándole los datos limpios
     res.render('web/votar', {
       partidoId: partido._id,
-      jugadores: compañeros,
-      error: req.query.error // Captura errores si el POST rebota
+      jugadores: compañeros
     });
 
   } catch (error) {
-    res.redirect('/?error=' + encodeURIComponent(mensajeParaUsuario(error, 'No pudimos cargar la votación. Probá de nuevo en unos minutos.')));
+    res.flash('error', mensajeParaUsuario(error, 'No pudimos cargar la votación. Probá de nuevo en unos minutos.'));
+    res.redirect('/');
   }
 };
 
@@ -50,11 +50,12 @@ export const guardarValoraciones = async (req, res) => {
       salto: salto === 'true' || salto === true
     });
 
-    res.redirect('/?exito=' + encodeURIComponent(resultado.msg));
+    res.flash('exito', resultado.msg);
+    res.redirect('/');
 
   } catch (error) {
     const partidoId = encodeURIComponent(req.body.partidoId || '');
-    const mensaje = mensajeParaUsuario(error, 'No pudimos guardar tus valoraciones. Probá de nuevo en unos minutos.');
-    res.redirect(`/web/votos/${partidoId}/votar?error=` + encodeURIComponent(mensaje));
+    res.flash('error', mensajeParaUsuario(error, 'No pudimos guardar tus valoraciones. Probá de nuevo en unos minutos.'));
+    res.redirect(`/web/votos/${partidoId}/votar`);
   }
 };

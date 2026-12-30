@@ -15,7 +15,7 @@ Qué construir y en qué orden para llevar YoJuego a producción. Es la fuente �
 ## Etapa 1: base confiable (actual)
 
 - [x] Actualizar dependencias vulnerables, ESLint, CI y `.env.example`
-- [ ] **Errores y mensajes.** `src/errors.js` con `AppError` (mensaje y status) y sus subclases `NoEncontrado` (404), `ReglaDeNegocio` (409) y `SinPermiso` (403). Los servicios las usan, y solo esos mensajes llegan al usuario: los errores inesperados van al log y muestran un texto genérico. Los avisos dejan de viajar por la URL y pasan a una cookie de un solo uso (mensajes flash).
+- [x] **Errores y mensajes.** `src/errors.js` con `AppError` (mensaje y status) y sus subclases `NoEncontrado` (404), `ReglaDeNegocio` (409) y `SinPermiso` (403). Los servicios las usan, y solo esos mensajes llegan al usuario: los errores inesperados van al log y muestran un texto genérico. Los avisos dejan de viajar por la URL y pasan a una cookie de un solo uso (mensajes flash).
 - [ ] **Reglas en un solo lugar.** `src/config/reglas.js` con duración del partido, puntos por medalla, umbrales de rango, penalización por saltar la votación, máximo de medallas y tamaño de la lista de espera.
 - [ ] **Validación de entrada.** Esquemas (Zod) para registro, login, votos e ids de la URL, con un middleware `validar`. Contraseña de 8 caracteres como mínimo. Hoy `/partidos/hola` llega hasta Mongo.
 - [ ] **Datos.** Un solo campo `inicio` (Date en UTC) en lugar de `fecha` y `hora`, con script de migración. Índices para cartelera y votos pendientes. Medallas y honor con `$inc`. Paginar el historial.

@@ -100,15 +100,11 @@ export const mostrarDashboard = async (req, res) => {
     // Juntamos todo para la vista, pero asegurando que los de ayer queden arriba en la cartelera
     const carteleraFinal = [...carteleraPrincipal, ...historialViejo];
     // =========================================================================
-    const successMsg = req.query.exito || null;
-    const errorMsg = req.query.error || null;
 
     res.render('web/home', {
       partidos: carteleraFinal, 
       isAuthenticated: req.isAuthenticated(),
-      user: res.locals.user,
-      success: successMsg,  
-      error: errorMsg       
+      user: res.locals.user
     });
 
   } catch (error) {
@@ -131,10 +127,12 @@ export const unirseAPartido = async (req, res) => {
       ? '¡Te anotaste al partido con éxito! Prepará los botines.' 
       : 'El partido estaba completo, pero entraste en la lista de espera como suplente. ⏳';
 
-    res.redirect(`/?exito=${encodeURIComponent(mensaje)}`);
+    res.flash('exito', mensaje);
+    res.redirect('/');
 
   } catch (error) {
-    res.redirect(`/?error=${encodeURIComponent(mensajeParaUsuario(error, 'No pudimos procesar tu pedido. Probá de nuevo en unos minutos.'))}`);
+    res.flash('error', mensajeParaUsuario(error, 'No pudimos procesar tu pedido. Probá de nuevo en unos minutos.'));
+    res.redirect('/');
   }
 };
 
@@ -143,7 +141,8 @@ export const mostrarDetallePartido = async (req, res) => {
   try {
     const partido = await matchService.obtenerPartidoPorId(req.params.id);
     if (!partido) {
-      return res.redirect('/?error=Partido no encontrado.');
+      res.flash('error', 'Partido no encontrado.');
+      return res.redirect('/');
     }
 
     const usuarioLogueadoId = res.locals.user ? res.locals.user._id.toString() : null;
@@ -174,8 +173,8 @@ export const mostrarDetallePartido = async (req, res) => {
 
     res.render('web/partidoDetalle', { partido: partidoFormateado });
   } catch (error) {
-    const mensaje = mensajeParaUsuario(error, 'Error al cargar el detalle del partido.');
-    res.redirect(`/?error=${encodeURIComponent(mensaje)}`);
+    res.flash('error', mensajeParaUsuario(error, 'Error al cargar el detalle del partido.'));
+    res.redirect('/');
   }
 };
 
@@ -188,8 +187,10 @@ export const bajarseDePartido = async (req, res) => {
     // El servicio procesa la baja y nos devuelve qué pasó con la cola de espera
     const { mensaje } = await matchService.darDeBajaJugador(partidoId, usuarioId);
 
-    res.redirect(`/?exito=${encodeURIComponent(mensaje)}`);
+    res.flash('exito', mensaje);
+    res.redirect('/');
   } catch (error) {
-    res.redirect(`/?error=${encodeURIComponent(mensajeParaUsuario(error, 'No pudimos procesar tu pedido. Probá de nuevo en unos minutos.'))}`);
+    res.flash('error', mensajeParaUsuario(error, 'No pudimos procesar tu pedido. Probá de nuevo en unos minutos.'));
+    res.redirect('/');
   }
 };

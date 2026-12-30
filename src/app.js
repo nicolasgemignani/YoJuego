@@ -14,6 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 import cargarUsuarioGlobal from './middlewares/cargarUsuario.js';
+import { flash } from './middlewares/flash.js';
 
 const app = express();
 
@@ -21,6 +22,7 @@ const app = express();
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(cookieParser());
+app.use(flash); // res.flash() y res.locals.flash, antes de cualquier ruta
 
 // Inicializar Passport 
 app.use(passport.initialize());
@@ -63,7 +65,7 @@ app.use(indexRouter)
 app.use((req, res) => {
   res.status(404).render('web/error', {
     titulo: 'Página no encontrada',
-    error: 'La página que buscás no existe o se movió.'
+    mensaje: 'La página que buscás no existe o se movió.'
   });
 });
 
@@ -73,7 +75,7 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err instanceof AppError ? err.status : 500;
   res.status(status).render('web/error', {
-    error: mensajeParaUsuario(err, 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.')
+    mensaje: mensajeParaUsuario(err, 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.')
   });
 });
 
