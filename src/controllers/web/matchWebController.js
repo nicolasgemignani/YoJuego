@@ -1,5 +1,6 @@
 import matchService from '../../services/matchService.js';
 import { momentoInicio, momentoFin } from '../../utils/horarioPartido.js';
+import { mensajeParaUsuario } from '../../errors.js';
 
 // US04 y US05: Renderizar el Dashboard con la cartelera de partidos
 export const mostrarDashboard = async (req, res) => {
@@ -133,7 +134,7 @@ export const unirseAPartido = async (req, res) => {
     res.redirect(`/?exito=${encodeURIComponent(mensaje)}`);
 
   } catch (error) {
-    res.redirect(`/?error=${encodeURIComponent(error.message)}`);
+    res.redirect(`/?error=${encodeURIComponent(mensajeParaUsuario(error, 'No pudimos procesar tu pedido. Probá de nuevo en unos minutos.'))}`);
   }
 };
 
@@ -172,8 +173,9 @@ export const mostrarDetallePartido = async (req, res) => {
     };
 
     res.render('web/partidoDetalle', { partido: partidoFormateado });
-  } catch {
-    res.redirect('/?error=Error al cargar el detalle del partido.');
+  } catch (error) {
+    const mensaje = mensajeParaUsuario(error, 'Error al cargar el detalle del partido.');
+    res.redirect(`/?error=${encodeURIComponent(mensaje)}`);
   }
 };
 
@@ -188,6 +190,6 @@ export const bajarseDePartido = async (req, res) => {
 
     res.redirect(`/?exito=${encodeURIComponent(mensaje)}`);
   } catch (error) {
-    res.redirect(`/?error=${encodeURIComponent(error.message)}`);
+    res.redirect(`/?error=${encodeURIComponent(mensajeParaUsuario(error, 'No pudimos procesar tu pedido. Probá de nuevo en unos minutos.'))}`);
   }
 };

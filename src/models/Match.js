@@ -1,4 +1,5 @@
 import { Schema, model } from 'mongoose';
+import { ReglaDeNegocio } from '../errors.js';
 
 const MatchSchema = new Schema({
   fecha: {
@@ -76,7 +77,7 @@ MatchSchema.methods.anotarJugador = function(usuarioId) {
   const yaEsSuplente = this.suplentes.some(id => id.toString() === idStr);
 
   if (yaEsTitular || yaEsSuplente) {
-    throw new Error('Ya estás inscrito en este partido.');
+    throw new ReglaDeNegocio('Ya estás inscrito en este partido.');
   }
 
   // 2. Si quedan cupos libres, entra derecho como titular
@@ -94,7 +95,7 @@ MatchSchema.methods.anotarJugador = function(usuarioId) {
     const limiteSuplentes = this.tipoCancha;
 
     if (this.suplentes.length >= limiteSuplentes) {
-      throw new Error('El partido y la lista de espera están completamente llenos.');
+      throw new ReglaDeNegocio('El partido y la lista de espera están completamente llenos.');
     }
 
     // Si tiene lugar en la cola, se encola
@@ -123,7 +124,7 @@ MatchSchema.methods.darDeBajaJugador = function(usuarioId) {
   // Caso B: El jugador que se baja es un Titular
   const esTitular = this.jugadores.some(id => id.toString() === idStr);
   if (!esTitular) {
-    throw new Error('No estás anotado en este partido.');
+    throw new ReglaDeNegocio('No estás anotado en este partido.');
   }
 
   // Lo removemos de los titulares

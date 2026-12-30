@@ -23,14 +23,14 @@ test('los primeros 10 entran de titulares y el resto a la lista de espera', () =
 test('la lista de espera tiene como máximo un equipo (5 en fútbol 5)', () => {
   const partido = nuevoPartido();
   for (let i = 0; i < 15; i++) partido.anotarJugador(id());
-  assert.throws(() => partido.anotarJugador(id()), /completamente llenos/);
+  assert.throws(() => partido.anotarJugador(id()), { name: 'ReglaDeNegocio', message: /completamente llenos/ });
 });
 
 test('no te podés anotar dos veces', () => {
   const partido = nuevoPartido();
   const jugador = id();
   partido.anotarJugador(jugador);
-  assert.throws(() => partido.anotarJugador(jugador), /Ya estás inscrito/);
+  assert.throws(() => partido.anotarJugador(jugador), { name: 'ReglaDeNegocio', message: /Ya estás inscrito/ });
 });
 
 test('cuando se baja un titular, sube el primer suplente (FIFO)', () => {
@@ -54,4 +54,9 @@ test('si se baja un titular sin suplentes, el partido vuelve a estar abierto', (
   titulares.forEach(j => partido.anotarJugador(j));
   partido.darDeBajaJugador(titulares[0]);
   assert.equal(partido.estado, 'abierto');
+});
+
+test('no te podés bajar de un partido al que no te anotaste', () => {
+  const partido = nuevoPartido();
+  assert.throws(() => partido.darDeBajaJugador(id()), { name: 'ReglaDeNegocio', message: /No estás anotado/ });
 });
