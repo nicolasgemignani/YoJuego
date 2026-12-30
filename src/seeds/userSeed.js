@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from '../models/User.js';
+import { conectarParaSeed } from './protegerSeed.js';
 
 dotenv.config();
 
@@ -8,8 +8,8 @@ const posicionesFicticias = ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'
 
 const sembrarUsuarios = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI);
-    console.log('🔌 Conectado a MongoDB para la siembra masiva de usuarios...');
+    // Se niega a seguir si es producción, antes de borrar nada
+    await conectarParaSeed(process.env.MONGO_URI || process.env.MONGODB_URI);
 
     // 1. Limpiar usuarios de prueba anteriores para no duplicar
     await User.deleteMany({ email: { $regex: '@test.com$' } });

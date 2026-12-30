@@ -6,7 +6,8 @@ const conectarDB = async () => {
     // Nos conectamos usando la URL validada de nuestro objeto variables
     const conn = await mongoose.connect(variables.MONGO_URI);
     
-    console.log(`MongoDB Atlas Conectado: ${conn.connection.host}`);
+    // El nombre de la base sirve para confirmar en los logs de Render que producción usa yojuego_prod
+    console.log(`MongoDB Atlas Conectado: ${conn.connection.host} (base: ${conn.connection.name})`);
   } catch (error) {
     console.error(`Error al conectar a la base de datos: ${error.message}`);
     // Si no hay base de datos, cortamos el proceso de inmediato

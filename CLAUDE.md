@@ -15,12 +15,14 @@ El plan está en `docs/PLAN.md`: etapas, tareas y decisiones tomadas. Leelo ante
 - `npm run dev`: servidor con `node --watch` (se reinicia con cada cambio). `npm start` lo levanta sin watch.
 - `npm test`: corre todos los tests con el runner nativo (`node --test`, toma `test/*.test.js`). No necesitan base de datos.
 - Un solo archivo: `node --test test/match.test.js`. Un solo test: `node --test --test-name-pattern="FIFO" test/match.test.js`.
-- `npm run seed:users` y después `npm run seed:matches`: cargan datos de prueba. Usuarios `jugador1@test.com` a `jugador35@test.com`, contraseña `password123`. **`seed:matches` borra todos los partidos y todos los votos** de la base configurada en `MONGO_URI`.
+- `npm run seed:users` y después `npm run seed:matches`: cargan datos de prueba. Usuarios `jugador1@test.com` a `jugador35@test.com`, contraseña `password123`. **`seed:matches` borra todos los partidos y todos los votos** de la base configurada en `MONGO_URI`. Los dos seeds se conectan con `conectarParaSeed` (`src/seeds/protegerSeed.js`), que se niega a seguir con `NODE_ENV=production` o si la base real termina en `_prod`. Un seed nuevo tiene que conectarse igual, nunca con `mongoose.connect` directo. No los corras para probar el freno sin `NODE_ENV=production`.
 - `npm run lint`: ESLint (`eslint.config.js`). Tiene que pasar sin errores, igual que los tests: GitHub Actions corre los dos en cada push y cada PR (`.github/workflows/ci.yml`).
 
 No hay build.
 
 `.env` en la raíz (se carga con `process.loadEnvFile()` en `src/config/env.js`, no con dotenv): `MONGO_URI` y `PRIVATE_KEY` son obligatorias, `PORT` toma 3000 por defecto y `MATCH_TZ_OFFSET` toma `-03:00`. Si falta `MONGO_URI`, la app tira error al arrancar. Si no puede conectar a Mongo, hace `process.exit(1)`.
+
+Ambientes: dos bases en el mismo cluster de Atlas. `YoJuego` es la de desarrollo y pruebas, y es la del `.env`. `yojuego_prod` es la de producción: solo la usa Render, con `NODE_ENV=production`. Nunca escribas en `yojuego_prod` desde acá. Al arrancar, la app escribe en el log el nombre de la base a la que se conectó.
 
 ## Arquitectura
 
