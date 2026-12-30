@@ -54,6 +54,8 @@ Los partidos guardan `fecha` (Date) y `hora` ("HH:MM") por separado. La hora se 
 
 Handlebars, con el layout `views/layouts/main.hbs` y los helpers registrados en `app.js`. Los avisos al usuario viajan como query string en el redirect (`?exito=...`, `?error=...`, `encodeURIComponent`). La home solo lee `exito` y `error`. Cualquier destino de redirect que venga del usuario tiene que pasar por `rutaSegura` (`utils/redireccion.js`), para evitar open redirects.
 
+A `res.render` pasale siempre un objeto con claves fijas. Nunca `req.body` ni `req.query` directo ni esparcidos con `...`: si hace falta reusar lo que mandó el usuario, va anidado (como `valores: req.body` en el registro). `hbs` mezcla los datos de la vista con su configuración interna y eso permite leer archivos del servidor (GHSA-7f5c-rpf4-86p8, sin parche). Por eso `npm audit` lo marca siempre.
+
 ## Reglas de negocio clave
 
 - No se puede anotar ni bajar de un partido que ya empezó, ni anotarse a uno cancelado.

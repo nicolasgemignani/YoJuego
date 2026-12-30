@@ -72,4 +72,7 @@ Jugador valioso (propuesta): 60 o más de honor y al menos 3 partidos jugados.
 ## Sin decidir
 
 - ¿Quién reserva y paga la cancha, y qué pasa con la seña si se cancela?
-- El aviso de seguridad de `hbs` no tiene versión corregida: confirmar si nos afecta o cambiar de motor de vistas.
+
+## Decisiones tomadas
+
+- **Aviso de `hbs` (GHSA-7f5c-rpf4-86p8):** nos quedamos con `hbs`. Solo se explota pasando datos del usuario como raíz de `res.render`, y ningún controlador lo hace. La regla quedó en `CLAUDE.md` (Vistas y mensajes).
