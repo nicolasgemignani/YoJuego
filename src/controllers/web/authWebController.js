@@ -2,6 +2,7 @@ import authService from "../../services/authService.js";
 import User from '../../models/User.js'
 import tokenService, { DURACION_SESION_MS } from '../../services/tokenService.js';
 import { rutaSegura } from '../../utils/redireccion.js';
+import { ReglaDeNegocio, mensajeParaUsuario } from '../../errors.js';
 
 // Mostrar el formulario de registro (GET)
 export const mostrarRegistro = (req, res) => {
@@ -35,7 +36,7 @@ export const procesarRegistro = async (req, res) => {
     // Si hay un error (ej: email duplicado), volvemos a mostrar el formulario 
     // pasándole el mensaje de error para mostrarlo en el HTML, y los datos viejos para que no tenga que reescribir todo
     res.render('web/register', { 
-      error: error.message,
+      error: mensajeParaUsuario(error, 'No pudimos crear tu cuenta. Probá de nuevo en unos minutos.'),
       valores: req.body 
     });
   }
@@ -57,13 +58,13 @@ export const procesarLogin = async (req, res) => {
     // 1. Buscar al usuario
     const usuario = await User.buscarPorEmail(email);
     if (!usuario) {
-      throw new Error('Credenciales inválidas.');
+      throw new ReglaDeNegocio('Credenciales inválidas.');
     }
 
     // 2. Verificar contraseña con el método de instancia que creamos
     const esValida = await usuario.verificarPassword(password);
     if (!esValida) {
-      throw new Error('Credenciales inválidas.');
+      throw new ReglaDeNegocio('Credenciales inválidas.');
     }
 
     // 3. Generar el JWT usando nuestro servicio
@@ -83,10 +84,11 @@ export const procesarLogin = async (req, res) => {
     
     return res.redirect(rutaRedireccion);
 
-  } catch {
+  } catch (error) {
+      const mensaje = mensajeParaUsuario(error, 'No pudimos iniciar sesión. Probá de nuevo en unos minutos.');
       const destino = rutaSegura(req.body.redirect, '');
       const origen = destino ? `&redirect=${encodeURIComponent(destino)}` : '';
-      res.redirect(`/web/login?error=${encodeURIComponent('Credenciales inválidas.')}${origen}`);
+      res.redirect(`/web/login?error=${encodeURIComponent(mensaje)}${origen}`);
   }
 };
 

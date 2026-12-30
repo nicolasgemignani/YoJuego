@@ -1,6 +1,7 @@
 import Match from '../models/Match.js';
 import Vote from '../models/Vote.js'; // Importamos el modelo de votos para la función de obtenerPartidosConEstadoVoto
 import { yaEmpezo, yaTermino } from '../utils/horarioPartido.js';
+import { NoEncontrado, ReglaDeNegocio } from '../errors.js';
 
 const MAX_REINTENTOS = 3;
 
@@ -10,7 +11,7 @@ const modificarPartidoConReintento = async (partidoId, modificar) => {
   for (let intento = 1; ; intento++) {
     const partido = await Match.findById(partidoId);
     if (!partido) {
-      throw new Error('El partido no existe.');
+      throw new NoEncontrado('El partido no existe.');
     }
 
     const resultado = modificar(partido);
@@ -21,7 +22,7 @@ const modificarPartidoConReintento = async (partidoId, modificar) => {
     } catch (error) {
       if (error.name === 'VersionError' && intento < MAX_REINTENTOS) continue;
       if (error.name === 'VersionError') {
-        throw new Error('Mucha gente se está anotando a la vez. Probá de nuevo en unos segundos.', { cause: error });
+        throw new ReglaDeNegocio('Mucha gente se está anotando a la vez. Probá de nuevo en unos segundos.', { cause: error });
       }
       throw error;
     }
@@ -60,10 +61,10 @@ class MatchService {
   async inscribirJugador(partidoId, jugadorId) {
     return modificarPartidoConReintento(partidoId, (partido) => {
       if (partido.estado === 'cancelado') {
-        throw new Error('No podés anotarte a un partido cancelado.');
+        throw new ReglaDeNegocio('No podés anotarte a un partido cancelado.');
       }
       if (yaEmpezo(partido)) {
-        throw new Error('El partido ya empezó, no te podés anotar.');
+        throw new ReglaDeNegocio('El partido ya empezó, no te podés anotar.');
       }
 
       // ⚡ Delegamos la lógica FIFO, validaciones e inserción al método del modelo
@@ -76,7 +77,7 @@ class MatchService {
   async darDeBajaJugador(partidoId, jugadorId) {
     return modificarPartidoConReintento(partidoId, (partido) => {
       if (yaEmpezo(partido)) {
-        throw new Error('El partido ya empezó, no te podés bajar.');
+        throw new ReglaDeNegocio('El partido ya empezó, no te podés bajar.');
       }
 
       // ⚡ Toda la complejidad de sacar al jugador y ascender al suplente ocurre acá adentro

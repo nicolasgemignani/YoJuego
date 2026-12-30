@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import passport from './config/passport.js';
 import conectarDB from './config/db.js';
 import { variables } from './config/env.js';
+import { AppError, mensajeParaUsuario } from './errors.js';
 
 import indexRouter from './routes/indexRouter.js'
 
@@ -67,11 +68,12 @@ app.use((req, res) => {
 });
 
 // Manejo central de errores no capturados (Express 5 también captura los de funciones async)
+// Un AppError trae su propio mensaje y status; cualquier otro error va al log y muestra el texto genérico.
 app.use((err, req, res, next) => {
-  console.error('Error no manejado:', err);
   if (res.headersSent) return next(err);
-  res.status(500).render('web/error', {
-    error: 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.'
+  const status = err instanceof AppError ? err.status : 500;
+  res.status(status).render('web/error', {
+    error: mensajeParaUsuario(err, 'Ocurrió un error inesperado. Probá de nuevo en unos minutos.')
   });
 });
 

@@ -26,6 +26,10 @@ No hay build.
 
 Capas: `routes` → `controllers/web` (arman los datos de cada vista y redirigen) → `services` (reglas de negocio) → `models`. Las reglas propias de cada entidad viven en los modelos como métodos: en `Match`, `anotarJugador` y `darDeBajaJugador` manejan cupos, lista de espera FIFO y el estado `abierto`/`completo`. En `User` (con `loadClass`), `recibirMedalla`, `actualizarRango` y `penalizarPorNoVotar`. Los services agregan las validaciones que dependen del contexto: horario, permisos y que no se vote dos veces.
 
+### Errores (`src/errors.js`)
+
+Los errores pensados para el usuario se tiran con una subclase de `AppError`: `NoEncontrado` (404), `ReglaDeNegocio` (409) o `SinPermiso` (403). Nunca con `new Error`. Los `catch` de los controladores no usan `error.message`: pasan por `mensajeParaUsuario(error, textoGenerico)`, que deja pasar el mensaje de un `AppError` y manda cualquier otro error al log con el texto genérico. El manejador central de `app.js` hace lo mismo y usa el status del `AppError`.
+
 ### Cadena de requests (`src/app.js`, `src/routes/indexRouter.js`)
 
 1. `cargarUsuarioGlobal` corre en todas las requests: autentica el JWT sin bloquear y deja `res.locals.user`, `res.locals.isAuthenticated` y `req.user` para las vistas.

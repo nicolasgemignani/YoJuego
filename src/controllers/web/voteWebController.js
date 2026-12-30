@@ -1,5 +1,6 @@
 import User from '../../models/User.js';
 import voteService from '../../services/voteService.js';
+import { ReglaDeNegocio, mensajeParaUsuario } from '../../errors.js';
 
 // Renderiza la pantalla con las cartas estilo FIFA
 export const mostrarPantallaVotacion = async (req, res) => {
@@ -24,7 +25,7 @@ export const mostrarPantallaVotacion = async (req, res) => {
     });
 
   } catch (error) {
-    res.redirect('/?error=' + encodeURIComponent(error.message));
+    res.redirect('/?error=' + encodeURIComponent(mensajeParaUsuario(error, 'No pudimos cargar la votación. Probá de nuevo en unos minutos.')));
   }
 };
 
@@ -39,7 +40,7 @@ export const guardarValoraciones = async (req, res) => {
     try {
       votosParseados = votos ? JSON.parse(votos) : [];
     } catch {
-      throw new Error('No pudimos leer tus valoraciones. Probá de nuevo.');
+      throw new ReglaDeNegocio('No pudimos leer tus valoraciones. Probá de nuevo.');
     }
 
     const resultado = await voteService.procesarVotacion({
@@ -53,6 +54,7 @@ export const guardarValoraciones = async (req, res) => {
 
   } catch (error) {
     const partidoId = encodeURIComponent(req.body.partidoId || '');
-    res.redirect(`/web/votos/${partidoId}/votar?error=` + encodeURIComponent(error.message));
+    const mensaje = mensajeParaUsuario(error, 'No pudimos guardar tus valoraciones. Probá de nuevo en unos minutos.');
+    res.redirect(`/web/votos/${partidoId}/votar?error=` + encodeURIComponent(mensaje));
   }
 };

@@ -2,6 +2,7 @@ import Vote from '../models/Vote.js';
 import User from '../models/User.js';
 import Match from '../models/Match.js';
 import { yaTermino } from '../utils/horarioPartido.js';
+import { NoEncontrado, ReglaDeNegocio, SinPermiso } from '../errors.js';
 
 const MEDALLAS_VALIDAS = ['jugadorPartido', 'actitudEsfuerzo', 'buenCompanero'];
 
@@ -14,19 +15,19 @@ class VoteService {
   async validarPuedeVotar(partidoId, votanteId) {
     const partido = await Match.findById(partidoId).select('fecha hora jugadores estado').lean();
     if (!partido || partido.estado === 'cancelado') {
-      throw new Error('Partido no encontrado.');
+      throw new NoEncontrado('Partido no encontrado.');
     }
     if (!yaTermino(partido)) {
-      throw new Error('El partido todavía no terminó, la valoración se habilita al finalizar.');
+      throw new ReglaDeNegocio('El partido todavía no terminó, la valoración se habilita al finalizar.');
     }
     if (!esTitularDe(partido, votanteId)) {
-      throw new Error('Solo los jugadores que jugaron el partido pueden valorarlo.');
+      throw new SinPermiso('Solo los jugadores que jugaron el partido pueden valorarlo.');
     }
 
     // 🛡️ CANDADO BACKEND 1: Evitar doble votación
     const yaVotoEnEstePartido = await Vote.exists({ partidoId, votanteId });
     if (yaVotoEnEstePartido) {
-      throw new Error('Ya registraste tus valoraciones para este partido. No podés votar dos veces.');
+      throw new ReglaDeNegocio('Ya registraste tus valoraciones para este partido. No podés votar dos veces.');
     }
 
     return partido;
@@ -53,35 +54,35 @@ class VoteService {
     // CASO B: El usuario envió sus valoraciones (Máximo 2 votos).
     // ✅ Validamos TODO antes de guardar nada, así no quedan votos a medias.
     if (!Array.isArray(votos) || votos.length === 0) {
-      throw new Error('Deberías seleccionar al menos una medalla o saltar la votación.');
+      throw new ReglaDeNegocio('Deberías seleccionar al menos una medalla o saltar la votación.');
     }
     if (votos.length > 2) {
-      throw new Error('No podés otorgar más de 2 medallas por partido.');
+      throw new ReglaDeNegocio('No podés otorgar más de 2 medallas por partido.');
     }
 
     for (const { receptorId, tipoMedalla } of votos) {
       if (!MEDALLAS_VALIDAS.includes(tipoMedalla)) {
-        throw new Error('Medalla inválida.');
+        throw new ReglaDeNegocio('Medalla inválida.');
       }
       if (!receptorId) {
-        throw new Error('Falta el jugador que recibe la medalla.');
+        throw new ReglaDeNegocio('Falta el jugador que recibe la medalla.');
       }
       if (receptorId.toString() === votanteId.toString()) {
-        throw new Error('No seas fantasma, no podés votarte a vos mismo.');
+        throw new ReglaDeNegocio('No seas fantasma, no podés votarte a vos mismo.');
       }
       if (!esTitularDe(partido, receptorId)) {
-        throw new Error('Solo podés valorar a jugadores que estuvieron en el partido.');
+        throw new ReglaDeNegocio('Solo podés valorar a jugadores que estuvieron en el partido.');
       }
     }
 
     // 🛡️ CANDADO BACKEND 2: Cada medalla y cada jugador una sola vez por envío
     const medallas = votos.map(v => v.tipoMedalla);
     if (new Set(medallas).size !== medallas.length) {
-      throw new Error('No podés repetir el mismo honor. Cada medalla debe ser para un jugador distinto.');
+      throw new ReglaDeNegocio('No podés repetir el mismo honor. Cada medalla debe ser para un jugador distinto.');
     }
     const receptores = votos.map(v => v.receptorId.toString());
     if (new Set(receptores).size !== receptores.length) {
-      throw new Error('Cada jugador puede recibir una sola medalla tuya por partido.');
+      throw new ReglaDeNegocio('Cada jugador puede recibir una sola medalla tuya por partido.');
     }
 
     // Guardamos todos los votos juntos. Si falla, no se reparte ninguna medalla.
@@ -110,7 +111,7 @@ class VoteService {
     } catch (error) {
       // Doble envío del formulario: el índice único de Vote frena el segundo
       if (error.code === 11000) {
-        throw new Error('Ya registraste tus valoraciones para este partido. No podés votar dos veces.', { cause: error });
+        throw new ReglaDeNegocio('Ya registraste tus valoraciones para este partido. No podés votar dos veces.', { cause: error });
       }
       throw error;
     }
